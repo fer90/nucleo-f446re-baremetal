@@ -1,0 +1,72 @@
+#include "stm32f411.h"
+#include "uart.h"
+#include "tick.h"
+#include "clock.h"
+#include "timer.h"
+#include "iwdg.h"
+
+static void led_init(void)
+{
+    RCC_AHB1ENR |= RCC_AHB1ENR_GPIOAEN;
+
+    GPIOA_MODER &= ~(3U << (LED_PIN * 2));
+    GPIOA_MODER |=  (1U << (LED_PIN * 2)); /* output */
+}
+
+int main(void)
+{
+    uint32_t last = 0;
+
+    clock_init();
+    tim2_init();
+    led_init();
+    uart_init();
+    uart_rx_irq_init();
+    tick_init();
+    tick_reset();
+    tim2_reset();
+    //iwdg_init();
+
+    uart_puts("cmds: h=heartbeat r=reset\n");
+
+    for (;;) {
+        int c = uart_getc_nb();
+        if (c >= 0) {
+            switch (c) {
+            case 'h':
+            case 'H':
+                uart_puts("hb systick=");
+                uart_put_u32(tick_get());
+                uart_puts(" tim2=");
+                uart_put_u32(tim2_ms());
+                uart_puts("\n");
+                //iwdg_kick();
+                break;
+            case 'r':
+            case 'R':
+                tick_reset();
+                tim2_reset();
+                uart_puts("counts reset\n");
+                break;
+            case '\r':
+            case '\n':
+                break;
+            default:
+                uart_puts("?\n");
+                break;
+            }
+        }
+    
+        uint32_t now = tick_get();
+        if ((now - last) >= 1000U) {
+            last = now;
+            GPIOA_ODR ^= (1UL << LED_PIN);
+            uart_puts("systick=");
+            uart_put_u32(now);
+            uart_puts(" tim2=");
+            uart_put_u32(tim2_ms());
+            uart_puts("\n");
+            //iwdg_kick();
+        }
+    }
+}
