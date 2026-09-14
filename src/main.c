@@ -5,6 +5,13 @@
 #include "timer.h"
 #include "iwdg.h"
 
+typedef enum {
+    MODE_RUN = 0,
+    MODE_SAFE
+} mode_t;
+
+static mode_t mode = MODE_RUN;
+
 static void led_init(void)
 {
     RCC_AHB1ENR |= RCC_AHB1ENR_GPIOAEN;
@@ -33,7 +40,7 @@ int main(void)
         uart_puts("clk=HSI+PLL168 (HSE fail)\n");
     }
 
-    uart_puts("cmds: h=heartbeat r=reset\n");
+    uart_puts("cmds: h=heartbeat r=reset s=safe g=go\n");
 
     for (;;) {
         int c = uart_getc_nb();
@@ -46,7 +53,20 @@ int main(void)
                 uart_puts(" tim2=");
                 uart_put_u32(tim2_ms());
                 uart_puts("\n");
+                if (mode == MODE_RUN) {
+                    iwdg_kick();
+                }
+                break;
+            case 's':
+            case 'S':
+                mode = MODE_SAFE;
+                uart_puts("SAFE: IWDG kick stopped\n");
+                break;
+            case 'g':
+            case 'G':
+                mode = MODE_RUN;
                 iwdg_kick();
+                uart_puts("RUN: IWDG kick on\n");
                 break;
             case 'r':
             case 'R':
@@ -67,12 +87,15 @@ int main(void)
         if ((now - last) >= 1000U) {
             last = now;
             GPIOA_ODR ^= (1UL << LED_PIN);
+            uart_puts(mode == MODE_RUN ? "RUN " : "SAFE ");
             uart_puts("systick=");
             uart_put_u32(now);
             uart_puts(" tim2=");
             uart_put_u32(tim2_ms());
             uart_puts("\n");
-            iwdg_kick();
+            if (mode == MODE_RUN) {
+                iwdg_kick();
+            }
         }
     }
 }
