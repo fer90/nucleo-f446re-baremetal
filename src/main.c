@@ -27,6 +27,12 @@ int main(void)
     tim2_reset();
     //iwdg_init();
 
+    if (clock_hse_ok) {
+        uart_puts("clk=HSE+PLL168\n");
+    } else {
+        uart_puts("clk=HSI+PLL168 (HSE fail)\n");
+    }
+
     uart_puts("cmds: h=heartbeat r=reset\n");
 
     for (;;) {

@@ -9,4 +9,6 @@
 
 void clock_init(void);
 
+extern int clock_hse_ok;  /* 1 if PLL input is HSE */
+
 #endif
