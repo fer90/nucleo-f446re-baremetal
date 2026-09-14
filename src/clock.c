@@ -1,5 +1,5 @@
 #include "clock.h"
-#include "stm32f411.h"
+#include "stm32f446.h"
 
 int clock_hse_ok = 0;
 
@@ -85,4 +85,11 @@ void clock_init(void)
     RCC_CFGR = (RCC_CFGR & ~3UL) | RCC_CFGR_SW_PLL;
     while ((RCC_CFGR & RCC_CFGR_SWS_MSK) != RCC_CFGR_SWS_PLL) {
     }
+}
+
+uint32_t clock_take_reset_flags(void)
+{
+    uint32_t flags = RCC_CSR & RCC_CSR_RSTF_MSK;
+    RCC_CSR |= RCC_CSR_RMVF;
+    return flags;
 }

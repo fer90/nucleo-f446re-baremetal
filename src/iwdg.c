@@ -1,16 +1,12 @@
-/* src/iwdg.c */
+/* src/iwdg.c — Independent Watchdog (LSI), RM0390 */
 #include "iwdg.h"
-#include "stm32f411.h"
+#include "stm32f446.h"
 
-#define IWDG_BASE  0x40003000UL
 #define IWDG_KR    (*(volatile uint32_t *)(IWDG_BASE + 0x00))
 #define IWDG_PR    (*(volatile uint32_t *)(IWDG_BASE + 0x04))
 #define IWDG_RLR   (*(volatile uint32_t *)(IWDG_BASE + 0x08))
 #define IWDG_SR    (*(volatile uint32_t *)(IWDG_BASE + 0x0C))
 
-#define RCC_CSR    (*(volatile uint32_t *)(RCC_BASE + 0x74))
-#define RCC_CSR_LSION  (1UL << 0)
-#define RCC_CSR_LSIRDY (1UL << 1)
 #define IWDG_SR_PVU (1UL << 0)
 #define IWDG_SR_RVU (1UL << 1)
 
@@ -20,19 +16,19 @@
 
 void iwdg_init(void)
 {
-    /* Optional but nice: bring LSI up before starting IWDG. */
+    /* Optional: bring LSI up before start (start also forces LSI on). */
     RCC_CSR |= RCC_CSR_LSION;
     while ((RCC_CSR & RCC_CSR_LSIRDY) == 0) {
     }
 
     /*
-     * On STM32F411, PR/RLR updates (and PVU/RVU clearing) need the IWDG
-     * running. Writing those registers before KR=0xCCCC can leave PVU/RVU
-     * stuck forever — classic hang. Match the HAL sequence:
-     *   1) start  2) unlock  3) write PR/RLR  4) wait  5) reload
+     * PR/RLR updates need the IWDG running on this silicon. Writing those
+     * registers before KR=0xCCCC can leave PVU/RVU stuck forever.
+     * Sequence (same idea as ST HAL): start → unlock → PR/RLR → wait → reload.
      *
-     * Until reload, the counter runs from the reset value 0xFFF with the
-     * reset prescaler (/4) ≈ 0.5 s @ 32 kHz — plenty for this init path.
+     * Until reload, the counter runs from reset value 0xFFF with reset
+     * prescaler (/4) ≈ 0.5 s @ 32 kHz — enough for this init path.
+     * After config: PR=/64, RLR=1999 → ~4 s @ LSI.
      */
     IWDG_KR = IWDG_KR_START;
 
@@ -43,7 +39,6 @@ void iwdg_init(void)
     while (IWDG_SR & (IWDG_SR_PVU | IWDG_SR_RVU)) {
     }
 
-    /* Apply the new reload value immediately. */
     IWDG_KR = IWDG_KR_RELOAD;
 }
 

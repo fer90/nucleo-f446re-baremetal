@@ -1,9 +1,11 @@
 #include "uart.h"
-#include "stm32f411.h"
+#include "stm32f446.h"
 #include "clock.h"
 
 #define RX_CAP 16
 static volatile uint8_t rx_buf[RX_CAP];
+/* head: IRQ producer; tail: main consumer. Single-byte indices are atomic
+ * on Cortex-M4 — no critical section yet (deliberate, keep it simple). */
 static volatile uint8_t rx_head;
 static volatile uint8_t rx_tail;
 

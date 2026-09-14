@@ -1,5 +1,5 @@
 #include "tick.h"
-#include "stm32f411.h"
+#include "stm32f446.h"
 #include "clock.h"
 
 #define TICK_HZ    1000UL
@@ -15,7 +15,7 @@ void tick_init(void)
 {
     system_ticks = 0;
 
-    SYST_RVR = (SYSCLK_HZ / TICK_HZ) - 1UL; /* 16000 - 1 = 15999 */
+    SYST_RVR = (SYSCLK_HZ / TICK_HZ) - 1UL; /* 168 MHz / 1 kHz - 1 = 167999 */
     SYST_CVR = 0;
     SYST_CSR = SYST_CSR_ENABLE | SYST_CSR_TICKINT | SYST_CSR_CLKSOURCE;
 }

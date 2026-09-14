@@ -1,4 +1,4 @@
-#include "stm32f411.h"
+#include "stm32f446.h"
 #include "uart.h"
 #include "tick.h"
 #include "clock.h"
@@ -20,9 +20,69 @@ static void led_init(void)
     GPIOA_MODER |=  (1U << (LED_PIN * 2)); /* output */
 }
 
+static void print_reset_cause(uint32_t flags)
+{
+    uart_puts("rst=");
+    if (flags == 0U) {
+        uart_puts("none");
+    } else {
+        int first = 1;
+        if (flags & RCC_CSR_IWDGRSTF) {
+            uart_puts("IWDG");
+            first = 0;
+        }
+        if (flags & RCC_CSR_WWDGRSTF) {
+            if (!first) {
+                uart_puts("|");
+            }
+            uart_puts("WWDG");
+            first = 0;
+        }
+        if (flags & RCC_CSR_SFTRSTF) {
+            if (!first) {
+                uart_puts("|");
+            }
+            uart_puts("SFT");
+            first = 0;
+        }
+        if (flags & RCC_CSR_PORRSTF) {
+            if (!first) {
+                uart_puts("|");
+            }
+            uart_puts("POR");
+            first = 0;
+        }
+        if (flags & RCC_CSR_PINRSTF) {
+            if (!first) {
+                uart_puts("|");
+            }
+            uart_puts("PIN");
+            first = 0;
+        }
+        if (flags & RCC_CSR_BORRSTF) {
+            if (!first) {
+                uart_puts("|");
+            }
+            uart_puts("BOR");
+            first = 0;
+        }
+        if (flags & RCC_CSR_LPWRRSTF) {
+            if (!first) {
+                uart_puts("|");
+            }
+            uart_puts("LPWR");
+        }
+    }
+    uart_puts("\n");
+}
+
 int main(void)
 {
     uint32_t last = 0;
+    uint32_t rst_flags;
+
+    /* Capture before anything else clears sticky flags. */
+    rst_flags = clock_take_reset_flags();
 
     clock_init();
     tim2_init();
@@ -33,6 +93,8 @@ int main(void)
     tick_reset();
     tim2_reset();
     iwdg_init();
+
+    print_reset_cause(rst_flags);
 
     if (clock_hse_ok) {
         uart_puts("clk=HSE+PLL168\n");

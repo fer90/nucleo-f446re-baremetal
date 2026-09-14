@@ -1,5 +1,5 @@
 #include "timer.h"
-#include "stm32f411.h"
+#include "stm32f446.h"
 #include "clock.h"
 
 #define TIM2_CLK_HZ  (APB1_HZ * 2UL)  /* 84 MHz: APB1 prescaler != 1 */

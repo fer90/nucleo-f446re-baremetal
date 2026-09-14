@@ -1,5 +1,7 @@
-#ifndef STM32F411_H
-#define STM32F411_H
+/* STM32F446RE (Nucleo-64) — RM0390 / DS10693 / UM1724
+ * DEV_ID 0x421. Repo folder name may still say f411; the silicon is F446. */
+#ifndef STM32F446_H
+#define STM32F446_H
 
 #include <stdint.h>
 
@@ -10,9 +12,11 @@
 #define GPIOA_BASE    (AHB1PERIPH + 0x0000UL)
 #define RCC_BASE      (AHB1PERIPH + 0x3800UL)
 #define USART2_BASE   (APB1PERIPH + 0x4400UL)
+#define IWDG_BASE     0x40003000UL
 
 #define RCC_AHB1ENR   (*(volatile uint32_t *)(RCC_BASE + 0x30))
 #define RCC_APB1ENR   (*(volatile uint32_t *)(RCC_BASE + 0x40))
+#define RCC_CSR       (*(volatile uint32_t *)(RCC_BASE + 0x74))
 
 #define GPIOA_MODER   (*(volatile uint32_t *)(GPIOA_BASE + 0x00))
 #define GPIOA_ODR     (*(volatile uint32_t *)(GPIOA_BASE + 0x14))
@@ -52,6 +56,19 @@
 #define RCC_PLLCFGR (*(volatile uint32_t *)(RCC_BASE + 0x04))
 #define RCC_CFGR    (*(volatile uint32_t *)(RCC_BASE + 0x08))
 
+/* RCC_CSR — LSI control + reset flags (RM0390) */
+#define RCC_CSR_LSION     (1UL << 0)
+#define RCC_CSR_LSIRDY    (1UL << 1)
+#define RCC_CSR_RMVF      (1UL << 24)
+#define RCC_CSR_BORRSTF   (1UL << 25)
+#define RCC_CSR_PINRSTF   (1UL << 26)
+#define RCC_CSR_PORRSTF   (1UL << 27)
+#define RCC_CSR_SFTRSTF   (1UL << 28)
+#define RCC_CSR_IWDGRSTF  (1UL << 29)
+#define RCC_CSR_WWDGRSTF  (1UL << 30)
+#define RCC_CSR_LPWRRSTF  (1UL << 31)
+#define RCC_CSR_RSTF_MSK  (0xFE000000UL)
+
 #define FLASH_BASE_R  0x40023C00UL
 #define FLASH_ACR     (*(volatile uint32_t *)(FLASH_BASE_R + 0x00))
 
@@ -60,13 +77,13 @@
 #define FLASH_ACR_ICEN        (1UL << 9)
 #define FLASH_ACR_DCEN        (1UL << 10)
 
-// HSI Clock
+/* HSI */
 #define RCC_CR_HSION   (1UL << 0)
 #define RCC_CR_HSIRDY  (1UL << 1)
 #define RCC_CR_PLLON   (1UL << 24)
 #define RCC_CR_PLLRDY  (1UL << 25)
 
-// HSE Clock
+/* HSE — Nucleo ST-Link MCO is a clock, not a crystal: use HSEBYP */
 #define RCC_CR_HSEON   (1UL << 16)
 #define RCC_CR_HSERDY  (1UL << 17)
 #define RCC_CR_HSEBYP  (1UL << 18)

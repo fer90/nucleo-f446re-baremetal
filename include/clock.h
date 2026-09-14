@@ -9,6 +9,9 @@
 
 void clock_init(void);
 
+/* Snapshot RCC_CSR reset flags, then clear them (RMVF). Call once at boot. */
+uint32_t clock_take_reset_flags(void);
+
 extern int clock_hse_ok;  /* 1 if PLL input is HSE */
 
 #endif
