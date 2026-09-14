@@ -10,7 +10,7 @@ CFLAGS   = -mcpu=cortex-m4 -mthumb -mfloat-abi=soft \
 ASFLAGS  = -mcpu=cortex-m4 -mthumb
 LDFLAGS  = -T linker.ld -nostdlib -Wl,-Map=$(TARGET).map
 
-OBJS = src/startup.o src/main.o src/uart.o src/tick.o src/clock.o src/timer.o src/iwdg.c
+OBJS = src/startup.o src/main.o src/uart.o src/tick.o src/clock.o src/timer.o src/iwdg.o
 
 .PHONY: all clean flash qemu-serial
 

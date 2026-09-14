@@ -25,7 +25,7 @@ int main(void)
     tick_init();
     tick_reset();
     tim2_reset();
-    //iwdg_init();
+    iwdg_init();
 
     if (clock_hse_ok) {
         uart_puts("clk=HSE+PLL168\n");
@@ -46,7 +46,7 @@ int main(void)
                 uart_puts(" tim2=");
                 uart_put_u32(tim2_ms());
                 uart_puts("\n");
-                //iwdg_kick();
+                iwdg_kick();
                 break;
             case 'r':
             case 'R':
@@ -72,7 +72,7 @@ int main(void)
             uart_puts(" tim2=");
             uart_put_u32(tim2_ms());
             uart_puts("\n");
-            //iwdg_kick();
+            iwdg_kick();
         }
     }
 }
