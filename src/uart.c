@@ -79,6 +79,17 @@ void uart_put_u32(uint32_t n)
     }
 }
 
+void uart_put_i32(int32_t n)
+{
+    if (n < 0) {
+        uart_putc('-');
+        /* INT32_MIN cannot be negated. */
+        uart_put_u32((uint32_t)(-(n + 1)) + 1U);
+        return;
+    }
+    uart_put_u32((uint32_t)n);
+}
+
 int uart_getc_nb(void)
 {
     if (rx_head == rx_tail) {

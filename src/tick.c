@@ -5,10 +5,13 @@
 #define TICK_HZ    1000UL
 
 static volatile uint32_t system_ticks;
+static volatile uint32_t tick_hold;
 
 void SysTick_Handler(void)
 {
-    system_ticks++;
+    if (tick_hold == 0U) {
+        system_ticks++;
+    }
 }
 
 void tick_init(void)
@@ -35,4 +38,14 @@ void delay_ms(uint32_t ms)
     uint32_t start = tick_get();
     while ((tick_get() - start) < ms) {
     }
+}
+
+void tick_set_frozen(int frozen)
+{
+    tick_hold = frozen ? 1U : 0U;
+}
+
+int tick_is_frozen(void)
+{
+    return tick_hold != 0U;
 }

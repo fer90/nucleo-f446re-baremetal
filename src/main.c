@@ -4,6 +4,7 @@
 #include "clock.h"
 #include "timer.h"
 #include "iwdg.h"
+#include "timebase.h"
 
 typedef enum {
     MODE_RUN = 0,
@@ -11,6 +12,16 @@ typedef enum {
 } mode_t;
 
 static mode_t mode = MODE_RUN;
+static timebase_t timebase;
+
+/* Use whichever counter is ahead so a dead timebase cannot freeze the loop. */
+static uint32_t ahead_ms(uint32_t a, uint32_t b)
+{
+    if ((int32_t)(b - a) > 0) {
+        return b;
+    }
+    return a;
+}
 
 static void led_init(void)
 {
@@ -93,6 +104,7 @@ int main(void)
     tick_reset();
     tim2_reset();
     iwdg_init();
+    timebase_init(&timebase);
 
     print_reset_cause(rst_flags);
 
@@ -102,7 +114,7 @@ int main(void)
         uart_puts("clk=HSI+PLL168 (HSE fail)\n");
     }
 
-    uart_puts("cmds: h=heartbeat r=reset s=safe g=go\n");
+    uart_puts("cmds: h=heartbeat r=reset s=safe g=go t=timebase f=freeze-tick\n");
 
     for (;;) {
         int c = uart_getc_nb();
@@ -126,6 +138,15 @@ int main(void)
                 break;
             case 'g':
             case 'G':
+                /* A latched skew or a frozen tick leaves the counters apart.
+                 * Realign them or the next samples enter SAFE again. */
+                if (timebase.latched || tick_is_frozen()) {
+                    tick_set_frozen(0);
+                    tick_reset();
+                    tim2_reset();
+                    last = 0;
+                }
+                timebase_clear(&timebase);
                 mode = MODE_RUN;
                 iwdg_kick();
                 uart_puts("RUN: IWDG kick on\n");
@@ -134,7 +155,27 @@ int main(void)
             case 'R':
                 tick_reset();
                 tim2_reset();
+                last = 0;
                 uart_puts("counts reset\n");
+                break;
+            case 't':
+            case 'T':
+                uart_puts("timebase skew=");
+                uart_put_i32(timebase.skew_ms);
+                uart_puts(" streak=");
+                uart_put_u32(timebase.streak);
+                uart_puts(" faults=");
+                uart_put_u32(timebase.faults);
+                uart_puts(" latched=");
+                uart_put_u32(timebase.latched ? 1U : 0U);
+                uart_puts(" frozen=");
+                uart_put_u32(tick_is_frozen() ? 1U : 0U);
+                uart_puts("\n");
+                break;
+            case 'f':
+            case 'F':
+                tick_set_frozen(!tick_is_frozen());
+                uart_puts(tick_is_frozen() ? "systick frozen\n" : "systick running\n");
                 break;
             case '\r':
             case '\n':
@@ -145,15 +186,25 @@ int main(void)
             }
         }
     
-        uint32_t now = tick_get();
+        uint32_t tick_ms = tick_get();
+        uint32_t tim_ms = tim2_ms();
+        uint32_t now = ahead_ms(tick_ms, tim_ms);
         if ((now - last) >= 1000U) {
             last = now;
+            if (timebase_sample(&timebase, tick_ms, tim_ms)) {
+                mode = MODE_SAFE;
+                uart_puts("FAULT timebase skew=");
+                uart_put_i32(timebase.skew_ms);
+                uart_puts(" -> SAFE\n");
+            }
             GPIOA_ODR ^= (1UL << LED_PIN);
             uart_puts(mode == MODE_RUN ? "RUN " : "SAFE ");
             uart_puts("systick=");
-            uart_put_u32(now);
+            uart_put_u32(tick_ms);
             uart_puts(" tim2=");
-            uart_put_u32(tim2_ms());
+            uart_put_u32(tim_ms);
+            uart_puts(" skew=");
+            uart_put_i32(timebase.skew_ms);
             uart_puts("\n");
             if (mode == MODE_RUN) {
                 iwdg_kick();

@@ -10,9 +10,9 @@ CFLAGS   = -mcpu=cortex-m4 -mthumb -mfloat-abi=soft \
 ASFLAGS  = -mcpu=cortex-m4 -mthumb
 LDFLAGS  = -T linker.ld -nostdlib -Wl,-Map=$(TARGET).map
 
-OBJS = src/startup.o src/main.o src/uart.o src/tick.o src/clock.o src/timer.o src/iwdg.o
+OBJS = src/startup.o src/main.o src/uart.o src/tick.o src/clock.o src/timer.o src/iwdg.o src/timebase.o
 
-.PHONY: all clean flash qemu-serial
+.PHONY: all clean flash qemu-serial test
 
 all: $(TARGET).bin
 	$(SIZE) $(TARGET).elf
@@ -35,3 +35,8 @@ flash: $(TARGET).elf
 
 clean:
 	rm -f src/*.o $(TARGET).elf $(TARGET).bin $(TARGET).map
+
+test:
+	gcc -std=c11 -Wall -Wextra -Werror -Iinclude -o /tmp/nucleo-test-timebase test/test_timebase.c src/timebase.c
+	/tmp/nucleo-test-timebase
+	rm -f /tmp/nucleo-test-timebase
