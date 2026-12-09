@@ -12,7 +12,7 @@ LDFLAGS  = -T linker.ld -nostdlib -Wl,-Map=$(TARGET).map
 
 OBJS = src/startup.o src/main.o src/uart.o src/tick.o src/clock.o src/timer.o src/iwdg.o src/timebase.o
 
-.PHONY: all clean flash qemu-serial test
+.PHONY: all clean flash test
 
 all: $(TARGET).bin
 	$(SIZE) $(TARGET).elf
